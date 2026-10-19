@@ -373,3 +373,121 @@ function showToast(msg, type='error', timeoutMs=4000){
   setTimeout(remove, timeoutMs);
 }
 
+
+
+/* iEvoip: wire up the existing Django email OTP endpoints. */
+(() => {
+  const form = document.getElementById('demoForm');
+  if (!form) return;
+  const email = form.querySelector('#email');
+  const sendBtn = form.querySelector('#demoVerifyEmailBtn');
+  const otp = form.querySelector('#demoOtp');
+  const otpSection = form.querySelector('#demoOtpSection');
+  const verifyBtn = form.querySelector('#demoVerifyOtpBtn');
+  const resendBtn = form.querySelector('#demoResendOtpBtn');
+  const timer = form.querySelector('#demoOtpTimer');
+  const verified = form.querySelector('#demoEmailVerified');
+  const token = form.querySelector('#demoEmailVerificationToken');
+  const submit = form.querySelector('#submitBtn');
+  const csrf = form.querySelector('[name=csrfmiddlewaretoken]');
+  if (![email,sendBtn,otp,otpSection,verifyBtn,resendBtn,timer,verified,token,submit,csrf].every(Boolean)) return;
+
+  let verifiedEmail = '';
+  let expiresAt = 0;
+  let resendAt = 0;
+  let ticker = null;
+  let busy = false;
+
+  const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+  const show = (el, value) => { el.style.display = value; };
+  const notice = (msg, ok=false) => {
+    if (typeof showToast === 'function') showToast(msg, ok ? 'ok' : 'error');
+    else window.alert(msg);
+  };
+  function reset() {
+    token.value = '';
+    verifiedEmail = '';
+    show(email, 'block');
+    email.readOnly = false;
+    show(sendBtn, 'inline-block');
+    show(otp, 'none');
+    show(otpSection, 'none');
+    show(verified, 'none');
+    submit.disabled = true;
+    if (ticker) clearInterval(ticker);
+  }
+  async function post(url, data) {
+    const body = new URLSearchParams(data);
+    const resp = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRFToken': csrf.value, 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body
+    });
+    const result = await resp.json();
+    if (!resp.ok || !result.ok) throw new Error(result.message || 'Verification request failed.');
+    return result;
+  }
+  function updateTimer() {
+    const remaining = Math.max(0, Math.ceil((expiresAt-Date.now())/1000));
+    const minutes = String(Math.floor(remaining/60)).padStart(2,'0');
+    const seconds = String(remaining%60).padStart(2,'0');
+    timer.textContent = `${minutes}:${seconds}`;
+    show(resendBtn, Date.now()>=resendAt ? 'inline-block' : 'none');
+    verifyBtn.disabled = remaining===0;
+  }
+  async function requestOtp() {
+    const address = email.value.trim();
+    if (!validEmail(address)) { notice('Enter a valid email address.'); email.focus(); return; }
+    if (busy) return;
+    busy = true;
+    sendBtn.disabled = true; resendBtn.disabled = true;
+    try {
+      const result = await post(form.dataset.sendOtpUrl, { email:address });
+      token.value = '';
+      otp.value = '';
+      expiresAt = Date.now() + 1000 * Number(result.expires_in || 180);
+      resendAt = Date.now() + 1000 * Number(result.resend_after || 60);
+      show(email,'none');
+      show(sendBtn,'none');
+      show(verified,'none');
+      show(otp,'block');
+      show(otpSection,'flex');
+      updateTimer();
+      if (ticker) clearInterval(ticker);
+      ticker = setInterval(updateTimer,1000);
+      notice(result.message || 'OTP sent. Check your email.', true);
+      otp.focus();
+    } catch (e) { notice(e.message); }
+    finally { busy=false; sendBtn.disabled=false; resendBtn.disabled=false; }
+  }
+  sendBtn.addEventListener('click', requestOtp);
+  resendBtn.addEventListener('click', requestOtp);
+  verifyBtn.addEventListener('click', async () => {
+    if (busy) return;
+    const code = otp.value.trim();
+    if (!/^\d{6}$/.test(code)) { notice('Enter your 6-digit OTP.'); return; }
+    busy = true; verifyBtn.disabled = true;
+    try {
+      const result = await post(form.dataset.verifyOtpUrl, { email:email.value.trim(), otp:code });
+      token.value = result.verification_token;
+      verifiedEmail = email.value.trim();
+      show(otp,'none'); show(otpSection,'none');
+      show(email,'block'); show(verified,'inline-flex');
+      email.readOnly = true;
+      if (ticker) clearInterval(ticker);
+      submit.disabled = false;
+      notice('Email verified successfully.', true);
+    } catch (e) { notice(e.message); updateTimer(); }
+    finally { busy=false; }
+  });
+  email.addEventListener('input', () => { if (email.value.trim() !== verifiedEmail) token.value = ''; });
+  // Capture before the legacy submit listener so unverified requests are blocked.
+  form.addEventListener('submit', event => {
+    if (!token.value || verifiedEmail !== email.value.trim()) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      notice('Please verify your email before submitting.');
+    }
+  }, true);
+  reset();
+})();

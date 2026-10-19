@@ -799,3 +799,113 @@ body {
   .ievoip-activity { display: none; }
   .ievoip-product-preview { min-height: 280px; }
 }
+
+
+
+/* iEvoip homepage product image */
+.ievoip-hero-product-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 18px;
+}
+
+@media (max-width: 768px) {
+    .ievoip-hero-product-image {
+        width: 100%;
+        border-radius: 12px;
+    }
+}
+
+
+
+/* Increase iEvoip hero card and image size */
+
+.ievoip-hero-media {
+    width: 100%;
+    min-width: 0;
+}
+
+.ievoip-hero-card {
+    width: 100%;
+    max-width: 850px;
+    padding: 20px;
+    box-sizing: border-box;
+    border-radius: 30px;
+    margin: 0 auto;
+}
+
+.ievoip-hero-product-image {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    object-fit: contain;
+    border-radius: 22px;
+}
+
+/* Keep description properly aligned */
+.ievoip-hero-meta {
+    padding-top: 20px;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+    .ievoip-hero-card {
+        max-width: 100%;
+        padding: 14px;
+        border-radius: 20px;
+    }
+
+    .ievoip-hero-product-image {
+        width: 100%;
+        border-radius: 14px;
+    }
+}
+
+
+/* Increase iEvoip hero card and image size */
+
+.ievoip-hero-media {
+    width: 100%;
+    min-width: 0;
+}
+
+.ievoip-hero-card {
+    width: 100%;
+    max-width: 850px;
+    padding: 20px;
+    box-sizing: border-box;
+    border-radius: 30px;
+    margin: 0 auto;
+}
+
+.ievoip-hero-product-image {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    object-fit: contain;
+    border-radius: 22px;
+}
+
+/* Keep description properly aligned */
+.ievoip-hero-meta {
+    padding-top: 20px;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+    .ievoip-hero-card {
+        max-width: 100%;
+        padding: 14px;
+        border-radius: 20px;
+    }
+
+    .ievoip-hero-product-image {
+        width: 100%;
+        border-radius: 14px;
+    }
+}
+

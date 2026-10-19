@@ -1190,6 +1190,10 @@ def request_demo_view(request):
     except ValidationError:
         errors["email"] = "Enter a valid email."
 
+    verification_token = request.POST.get("email_verification_token", "").strip()
+    if not _is_contact_email_verified(request, email, verification_token):
+        errors["email"] = "Please verify your email before submitting."
+
     if not PHONE_RE.match(phone):
         errors["phone"] = "Enter a valid phone number."
 
